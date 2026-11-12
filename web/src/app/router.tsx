@@ -4,6 +4,20 @@ export type RoutePath = '/' | '/prevention' | '/operator' | '/customer';
 
 const NAVIGATE_EVENT = 'sentinel:navigate';
 
+// The app is served from '/' locally and from '/<repo>/' on GitHub Pages. Vite
+// exposes the configured base; the guard keeps this module loadable outside Vite
+// (the Node test bundle), where the base is simply '/'.
+const BASE_PATH = (((import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL) ?? '/').replace(/\/+$/, '');
+
+function appPath(pathname: string): string {
+  if (BASE_PATH && (pathname === BASE_PATH || pathname.startsWith(`${BASE_PATH}/`))) return pathname.slice(BASE_PATH.length) || '/';
+  return pathname;
+}
+
+function publicPath(to: RoutePath): string {
+  return `${BASE_PATH}${to}`;
+}
+
 function normalize(pathname: string, previous?: RoutePath): RoutePath {
   if (typeof window !== 'undefined') {
     const hash = window.location.hash;
@@ -14,7 +28,7 @@ function normalize(pathname: string, previous?: RoutePath): RoutePath {
   // A section link belongs to the active/history audience, even when a hash
   // route was opened over a different pathname. Initial deep links use the path.
   if (window.location.hash && !window.location.hash.startsWith('#/') && previous) return previous;
-  const trimmed = pathname.replace(/\/+$/, '') || '/';
+  const trimmed = appPath(pathname).replace(/\/+$/, '') || '/';
   if (trimmed === '/prevention' || trimmed === '/operator' || trimmed === '/customer') return trimmed;
   return '/';
 }
@@ -25,7 +39,7 @@ function locationRoute(previous?: RoutePath): RoutePath {
 }
 
 export function navigate(to: RoutePath, options: { hash?: string } = {}) {
-  const url = to + (options.hash ? `#${options.hash}` : '');
+  const url = publicPath(to) + (options.hash ? `#${options.hash}` : '');
   if (window.location.pathname + window.location.hash !== url) window.history.pushState({ sentinelRoute: to }, '', url);
   else window.history.replaceState({ ...window.history.state, sentinelRoute: to }, '');
   window.dispatchEvent(new Event(NAVIGATE_EVENT));
@@ -64,5 +78,5 @@ export function Link({ to, hash, onClick, ...rest }: LinkProps) {
     event.preventDefault();
     navigate(to, { hash });
   };
-  return <a href={to + (hash ? `#${hash}` : '')} onClick={handle} {...rest} />;
+  return <a href={publicPath(to) + (hash ? `#${hash}` : '')} onClick={handle} {...rest} />;
 }
