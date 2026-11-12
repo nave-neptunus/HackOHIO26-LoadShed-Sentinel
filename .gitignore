@@ -51,3 +51,6 @@ reviews/
 verification/
 FINAL_LOADSHET_IMPLEMENTATION.md
 LoadShed-Team-and-Agent-Assignments.md
+
+# Generated at build time by scripts/build_pages_bundle.py (GitHub Pages demo)
+web/public/python-bundle.zip
